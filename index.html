@@ -211,6 +211,10 @@ dialog::backdrop{background:rgba(10,13,20,.65);backdrop-filter:blur(3px)}
 }
 .pend .thumb{width:100%;height:102px;padding:0;overflow:hidden;background:var(--card);border-radius:10px}
 .thumb>*{width:100%;height:100%;object-fit:cover}
+.heic-placeholder{
+  width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:11px;text-align:center;padding:6px
+}
 
 .pend.already-done{
   opacity:.62;
@@ -330,7 +334,7 @@ footer{text-align:center;color:var(--muted);padding:20px 14px 90px;font-size:13p
   <aside>
     <nav class="nav" id="albumNav" aria-label="Álbumes"></nav>
     <label class="drop">📤<br><b>Arrastra aquí</b><br>o toca para elegir archivos
-      <input id="files" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" multiple hidden>
+      <input id="files" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/webm,video/quicktime" multiple hidden>
     </label>
     <details>
       <summary>Datos de tu sesión</summary>
@@ -468,8 +472,20 @@ const SUPABASE_ANON_KEY='sb_publishable_bXuCeBg-B7ZAauYHzgj6KA_D5zkxWH-';
 const BUCKET='mis-recuerdos';
 const MAX_FILE=50*1024*1024;
 const BATCH_SIZE=100;
-const TYPES={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',webm:'video/webm'};
+const TYPES={
+  jpg:'image/jpeg',
+  jpeg:'image/jpeg',
+  png:'image/png',
+  webp:'image/webp',
+  gif:'image/gif',
+  heic:'image/heic',
+  heif:'image/heif',
+  mp4:'video/mp4',
+  webm:'video/webm',
+  mov:'video/quicktime'
+};
 const allowed=new Set(Object.values(TYPES));
+const STANDARD_WEB_IMAGES=new Set(['image/jpeg','image/png','image/webp','image/gif']);
 const PLACES=/(playa|monte|cerro|ciudad|viaje|parque|campo|rio|río|lago|casa|centro|san |santa )/i;
 const ALBUMS={
   todo:['Todo','Todos tus recuerdos, guardados en privado.','🖼️'],
@@ -489,7 +505,8 @@ const $=id=>document.getElementById(id);
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
 const show=id=>['welcome','portal','admin'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
 const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(1)+' GB';
-const isVideo=f=>f.type.startsWith('video/')||/\.(mp4|webm)$/i.test(f.name);
+const isVideo=f=>(f.type&&f.type.startsWith('video/'))||/\.(mp4|webm|mov)$/i.test(f.name||'');
+const isHeic=f=>/image\/hei(c|f)/i.test(f.type||'')||/\.hei(c|f)$/i.test(f.name||'');
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 
 const store={
@@ -589,9 +606,11 @@ function parse(o,owner){
 }
 async function upload(blob,name,created,hex){
   if(!storageFolder)throw new Error('No hay carpeta personal activa.');
-  const ext=Object.keys(TYPES).find(k=>TYPES[k]===blob.type)||'jpg';
+  const rawExt=(name.split('.').pop()||'').toLowerCase();
+  const ext=TYPES[rawExt]?rawExt:(Object.keys(TYPES).find(k=>TYPES[k]===blob.type)||'jpg');
+  const contentType=blob.type||TYPES[ext]||'application/octet-stream';
   const path=storageFolder+'/'+hex.slice(0,32)+'.'+created.toString(36)+'.'+b64(name.slice(0,100))+'.'+ext;
-  ok(await files().upload(path,blob,{contentType:blob.type,upsert:false}));
+  ok(await files().upload(path,blob,{contentType,upsert:false}));
 }
 const sent=new Set();
 const has=hex=>sent.has(hex.slice(0,32))||items.some(f=>f.hash===hex.slice(0,32));
@@ -651,8 +670,20 @@ async function migrate(){
 const inAlbum=(f,a)=>a==='videos'?isVideo(f):a==='lugares'?PLACES.test(f.name):true;
 const filtered=()=>items.filter(f=>inAlbum(f,active));
 const thumbURL=f=>f.url;
+function makePreviewNode(f,src,opts={}){
+  if(isVideo(f)){
+    return el('video',{src:src+(opts.thumb?'#t=0.1':''),muted:true,playsInline:true,preload:'metadata'});
+  }
+  const img=el('img',{src,alt:f.name,loading:opts.lazy?'lazy':'eager'});
+  img.onerror=()=>{
+    if(isHeic(f)){
+      img.replaceWith(el('div',{className:'heic-placeholder'},el('span',{textContent:'📸 HEIC'}),el('span',{textContent:'Foto de iPhone'})));
+    }
+  };
+  return img;
+}
 function card(f,list){
-  const media=isVideo(f)?el('video',{src:thumbURL(f)+'#t=0.1',muted:true,playsInline:true,preload:'metadata'}):el('img',{src:thumbURL(f),alt:f.name,loading:'lazy'});
+  const media=makePreviewNode(f,thumbURL(f),{thumb:true,lazy:true});
   const open=el('button',{className:'open',onclick:()=>openViewer(list,list.indexOf(f))},media);
   open.setAttribute('aria-label','Ver '+f.name);
   const pick=el('button',{className:'pick',onclick:()=>{selected.has(f.id)?selected.delete(f.id):selected.add(f.id);syncSelection();}});
@@ -715,7 +746,12 @@ async function doDelete(){
 }
 
 /* ===== LOTES DE 100 + VISUALIZACIÓN TACHADA Y BLOQUEADA DE LOS YA SUBIDOS ===== */
-const mimeFor=f=>f.type||TYPES[f.name.split('.').pop().toLowerCase()]||'';
+const mimeFor=f=>{
+  const raw=(f.type||'').toLowerCase().split(';')[0].trim();
+  if(raw&&allowed.has(raw))return raw;
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  return TYPES[ext]||'';
+};
 
 function updateBatchUI(){
   const totalRestante=masterQueue.length;
@@ -759,7 +795,7 @@ function enqueueFiles(fileList){
   $('files').value='';
 
   if(!addedNew&&!pending.length){
-    return msg('No se agregaron archivos válidos.');
+    return msg('No se agregaron archivos válidos (máx. 50 MB).');
   }
 
   const notes=[];
@@ -799,8 +835,7 @@ async function loadNextBatch(note=''){
 
 function renderPending(){
   $('pending').replaceChildren(...pending.map((p,i)=>{
-    const video=p.type.startsWith('video/');
-    const media=video?el('video',{src:p.url+'#t=0.1',muted:true,preload:'metadata'}):el('img',{src:p.url,alt:p.name,loading:'lazy'});
+    const media=makePreviewNode(p,p.url,{thumb:true,lazy:true});
     const thumb=el('button',{
       className:'thumb',
       disabled:busy||p.alreadyUploaded,
@@ -870,7 +905,7 @@ async function save(){
         dup++;
         URL.revokeObjectURL(p.url);
       }else{
-        if(!isVideo(p.blob))await checkImage(p.blob);
+        if(!isVideo(p)&&STANDARD_WEB_IMAGES.has(p.type))await checkImage(p.blob);
         await upload(p.blob,p.name,Date.now(),hex);
         sent.add(hex.slice(0,32));
         saved++;
@@ -927,7 +962,14 @@ async function showMedia(){
     if(view[pos]!==f||!$('viewer').open)return;
     freeMedia();viewURL=src;
     const m=isVideo(f)?el('video',{controls:true,autoplay:true,playsInline:true}):el('img',{alt:f.name});
-    m.onerror=()=>msg('No se puede mostrar este archivo.');m.src=src;$('stage').append(m);
+    m.onerror=()=>{
+      if(isHeic(f)){
+        m.replaceWith(el('div',{style:'text-align:center;padding:24px'},el('p',{textContent:'Este archivo está en formato HEIC de iPhone.'}),el('p',{className:'muted',textContent:'Si tu navegador no lo previsualiza, usa el botón "Descargar" de arriba para abrirlo.'})));
+      }else{
+        msg('No se puede mostrar este archivo.');
+      }
+    };
+    m.src=src;$('stage').append(m);
   }catch(e){msg('No se pudo abrir. '+errText(e));}
 }
 const step=d=>{if(view.length>1){pos=(pos+d+view.length)%view.length;showMedia();}};
