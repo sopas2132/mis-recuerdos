@@ -1,0 +1,1248 @@
+<!doctype html>
+<html lang="es" data-look="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Solo se permite conectar con Supabase y cargar su librería -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/; connect-src https://*.supabase.co; img-src blob: data: https://*.supabase.co; media-src blob: https://*.supabase.co">
+<title>Mis recuerdos · Galería privada</title>
+<style>
+:root{
+  --bg:#f8f9fb;
+  --card:#ffffff;
+  --soft:#f1f3f7;
+  --line:#e6e9ef;
+  --txt:#14171f;
+  --muted:#6c7382;
+  --accent:#ff2e63;
+  --accent-soft:rgba(255,46,99,.12);
+  --blue:#2563eb;
+  --on:#ffffff;
+  --danger:#dc2626;
+  --shadow:0 8px 24px rgba(15,23,42,.06);
+  color-scheme:light
+}
+[data-look=dark]{
+  --bg:#0e1015;
+  --card:#161922;
+  --soft:#1f2430;
+  --line:#272d3d;
+  --txt:#f3f5f8;
+  --muted:#9aa2b2;
+  --accent:#ff3b6b;
+  --accent-soft:rgba(255,59,107,.16);
+  --blue:#4f83ff;
+  --on:#ffffff;
+  --danger:#ef4444;
+  --shadow:0 10px 28px rgba(0,0,0,.35);
+  color-scheme:dark
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--txt);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased
+}
+h1,h2{font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.2}
+button,input,select{font:inherit}
+button,.btn-file{
+  min-height:42px;
+  border:1px solid transparent;
+  background:var(--accent);
+  color:var(--on);
+  padding:8px 16px;
+  border-radius:14px;
+  cursor:pointer;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  user-select:none;
+  transition:transform .14s ease,background-color .16s ease,opacity .16s ease
+}
+button:active,.btn-file:active{transform:scale(.97)}
+button.secondary,.btn-file.secondary{background:var(--soft);color:var(--txt);border-color:var(--line)}
+button.danger{background:var(--danger);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* Barra superior estilo app de galería */
+header{
+  position:sticky;top:0;z-index:10;
+  background:var(--card);
+  border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top)) 18px 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  box-shadow:0 2px 10px rgba(0,0,0,.03)
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-badge{
+  width:34px;height:34px;border-radius:11px;
+  background:linear-gradient(135deg,#ff2e63,#ff758f);
+  color:#fff;display:grid;place-items:center;font-size:17px;box-shadow:0 4px 12px rgba(255,46,99,.28)
+}
+.user-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--accent-soft);color:var(--accent);
+  padding:5px 11px;border-radius:99px;font-size:12px;font-weight:700
+}
+
+/* Aviso para navegadores internos (WhatsApp, Instagram, etc.) */
+.inapp-banner{
+  background:rgba(245,158,11,.14);
+  border:1px solid rgba(245,158,11,.45);
+  color:var(--txt);
+  border-radius:16px;
+  padding:12px 14px;
+  margin-bottom:14px;
+  font-size:13px;
+  line-height:1.45
+}
+
+main{max-width:1280px;margin:18px auto 0;padding:0 16px 110px}
+
+/* Bienvenida + Acceso con Nombre y Contraseña */
+.welcome{max-width:500px;margin:24px auto;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px 22px;box-shadow:var(--shadow)}
+.welcome h1{font-size:clamp(1.65rem,5vw,2.2rem);margin-bottom:8px;text-align:center}
+.welcome .sub{text-align:center;color:var(--muted);margin:0 0 18px;font-size:14px}
+.welcome ul{text-align:left;background:var(--soft);border-radius:16px;padding:14px 16px 14px 32px;margin:0 0 18px;font-size:13.5px}
+.welcome li{margin-bottom:6px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:5px;border-radius:14px;margin-bottom:14px}
+.auth-tabs button{min-height:38px;background:transparent;color:var(--muted);border-radius:10px;font-size:14px}
+.auth-tabs button.active{background:var(--card);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.auth-form{display:grid;gap:12px;text-align:left}
+.auth-form label{display:grid;gap:5px;font-size:13px;font-weight:600}
+.auth-form .field{width:100%;min-height:46px;font-size:15px}
+.auth-note{font-size:12px;color:var(--muted);background:var(--soft);padding:10px 12px;border-radius:12px;line-height:1.4}
+
+/* Layout principal */
+.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:24px}
+aside{align-self:start;position:sticky;top:76px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:var(--shadow)}
+.nav{display:grid;gap:6px}
+.nav button{
+  display:flex;justify-content:space-between;align-items:center;
+  background:transparent;color:var(--txt);font-weight:600;border-radius:12px;padding:10px 12px
+}
+.nav button.active{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.nav .pill{background:var(--soft);color:var(--muted);padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}
+.nav button.active .pill{background:var(--accent);color:#fff}
+
+.drop{
+  display:block;border:1.5px dashed var(--line);border-radius:16px;
+  padding:16px 12px;margin:16px 0 12px;text-align:center;cursor:pointer;color:var(--muted);background:var(--soft)
+}
+.drag .drop{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+
+/* Input de archivo real oculto de forma accesible y compatible con Safari/iOS/Android/WebViews */
+.sr-file{
+  position:fixed;
+  left:-9999px;
+  top:0;
+  width:1px;
+  height:1px;
+  opacity:0;
+  pointer-events:none
+}
+
+/* Accesos rápidos circulares */
+.quick-strip{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
+  background:var(--card);border:1px solid var(--line);border-radius:20px;
+  padding:14px 12px;margin:14px 0 18px;box-shadow:var(--shadow)
+}
+.quick-btn{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  background:transparent;color:var(--txt);padding:6px 4px;min-height:auto;border-radius:14px;font-size:12px;font-weight:600
+}
+.quick-btn:hover{background:var(--soft)}
+.quick-ico{
+  width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:20px
+}
+.ico-pink{background:rgba(255,46,99,.14);color:#ff2e63}
+.ico-blue{background:rgba(37,99,235,.14);color:#2563eb}
+.ico-amber{background:rgba(245,158,11,.16);color:#d97706}
+.ico-teal{background:rgba(16,185,129,.15);color:#059669}
+
+.head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow)
+}
+.head h1{font-size:clamp(1.45rem,3.5vw,2rem)}
+.tools{margin:14px 0;min-height:42px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:18px 0 10px}
+
+/* Cuadrícula tipo galería */
+.masonry{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.item{
+  position:relative;aspect-ratio:1/1;border-radius:16px;overflow:hidden;
+  background:var(--soft);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.04)
+}
+.item .open{display:block;width:100%;height:100%;padding:0;border:0;border-radius:0;background:none}
+.item img,.item video{display:block;width:100%;height:100%;object-fit:cover;transition:transform .2s,filter .2s}
+@media(hover:hover){.open:hover>*{filter:brightness(1.06);transform:scale(1.02)}}
+.pick{position:absolute;top:4px;left:4px;width:42px;height:42px;padding:0;background:none;border:0;z-index:2}
+.pick:after{
+  content:"✓";display:grid;place-items:center;width:24px;height:24px;margin:auto;
+  border-radius:50%;border:2px solid #fff;background:rgba(15,23,42,.45);color:transparent;font-size:13px
+}
+.selected{outline:3px solid var(--accent);outline-offset:-3px}
+.selected .open>*{transform:scale(.95);filter:brightness(.82)}
+.selected .pick:after{background:var(--accent);border-color:var(--accent);color:#fff}
+.play{
+  position:absolute;right:8px;bottom:8px;background:rgba(15,23,42,.78);
+  color:#fff;border-radius:99px;padding:3px 9px;font-size:11px;font-weight:700;pointer-events:none
+}
+
+/* Barra inferior flotante + navegación inferior móvil */
+#bar{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(74px + env(safe-area-inset-bottom));z-index:12;
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:8px 12px;box-shadow:var(--shadow);width:max-content;max-width:calc(100% - 20px);justify-content:center
+}
+.mobile-bottom-nav{
+  display:none;position:fixed;left:0;right:0;bottom:0;z-index:11;
+  background:var(--card);border-top:1px solid var(--line);
+  padding:6px 10px calc(6px + env(safe-area-inset-bottom));
+  justify-content:space-around;align-items:center;box-shadow:0 -4px 18px rgba(0,0,0,.05)
+}
+.mobile-bottom-nav button{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:transparent;color:var(--muted);padding:4px;min-height:44px;border-radius:12px;font-size:11px;font-weight:600
+}
+.mobile-bottom-nav button.active{color:var(--accent);background:var(--accent-soft)}
+.mobile-bottom-nav span.ico{font-size:18px;line-height:1}
+
+#empty{text-align:center;padding:56px 14px;background:var(--card);border:1px solid var(--line);border-radius:20px;margin-top:12px}
+
+dialog{
+  background:var(--card);color:var(--txt);border:1px solid var(--line);
+  border-radius:22px;padding:20px;width:min(740px,95vw);max-height:90dvh;box-shadow:var(--shadow)
+}
+dialog::backdrop{background:rgba(10,13,20,.65);backdrop-filter:blur(3px)}
+
+/* Tarjetas en "Revisa antes de guardar": estado TACHADO / BLOQUEADO para los ya subidos */
+#pending{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));
+  gap:12px;margin:14px 0;max-height:48dvh;overflow:auto;padding-right:2px
+}
+.pend{
+  position:relative;min-width:0;font-size:12px;overflow-wrap:anywhere;
+  background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:8px;
+  display:flex;flex-direction:column;gap:6px
+}
+.pend .thumb{width:100%;height:102px;padding:0;overflow:hidden;background:var(--card);border-radius:10px}
+.thumb>*{width:100%;height:100%;object-fit:cover}
+.heic-placeholder{
+  width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:11px;text-align:center;padding:6px
+}
+
+.pend.already-done{
+  opacity:.62;
+  background:repeating-linear-gradient(
+    -45deg,
+    var(--soft),
+    var(--soft) 8px,
+    rgba(220,38,38,.08) 8px,
+    rgba(220,38,38,.08) 16px
+  );
+  border-color:rgba(220,38,38,.35)
+}
+.pend.already-done .thumb{
+  filter:grayscale(1) contrast(.85);
+  pointer-events:none
+}
+.pend.already-done .pend-title{
+  text-decoration:line-through;
+  text-decoration-thickness:2px;
+  text-decoration-color:var(--danger);
+  color:var(--muted)
+}
+.done-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  background:rgba(220,38,38,.14);color:var(--danger);
+  border:1px solid rgba(220,38,38,.3);border-radius:99px;
+  padding:2px 8px;font-size:10px;font-weight:700;width:max-content
+}
+
+.batch-box{
+  background:var(--soft);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;margin:10px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px
+}
+progress{width:100%;height:8px;border-radius:99px;accent-color:var(--accent)}
+
+#viewer{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;background:#090b10;color:#fff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#viewer[open]{display:flex;flex-direction:column}
+#viewer .row{justify-content:center;padding:10px}
+#viewer button{background:rgba(255,255,255,.14);color:#fff}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;touch-action:pan-y pinch-zoom}
+#stage>*{max-width:100%;max-height:100%;object-fit:contain}
+#vname{width:100%;text-align:center;overflow-wrap:anywhere;font-size:13px}
+
+.field{min-height:42px;background:var(--soft);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.stats b{display:block;font-size:1.35rem;color:var(--accent)}
+.line{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0}
+.line span{flex:1;min-width:0;overflow-wrap:anywhere}
+#message{
+  position:fixed;top:calc(70px + env(safe-area-inset-top));right:14px;left:14px;
+  max-width:460px;margin-left:auto;background:var(--card);border:1px solid var(--accent);
+  border-radius:14px;padding:12px 16px;z-index:20;pointer-events:none;box-shadow:var(--shadow);font-weight:500
+}
+footer{text-align:center;color:var(--muted);padding:20px 14px 90px;font-size:13px}
+
+@media(max-width:760px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  aside,.drop,details{display:none!important}
+  .masonry{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .item{border-radius:12px}
+  .mobile-bottom-nav{display:flex}
+  #bar{bottom:calc(68px + env(safe-area-inset-bottom))}
+  main{padding:0 10px 110px}
+  header{padding-left:12px;padding-right:12px}
+}
+#headerUserBadge{cursor:pointer;max-width:30vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:inline-block}
+.quick-btn.active{background:var(--accent-soft);color:var(--accent)}
+@media(max-width:520px){.brand>b{display:none}header .row{gap:5px;flex-wrap:nowrap}header button{padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<!-- Input de archivos global y nativo, compatible con iOS, Android, PC y navegadores integrados -->
+<input id="files" class="sr-file" type="file" accept="image/*,video/*" multiple>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge">🖼️</div>
+    <b>Mis recuerdos</b>
+    <span id="headerUserBadge" class="user-chip hidden"></span>
+  </div>
+  <div class="row">
+    <button class="secondary hidden" id="logoutUserBtn" type="button">Salir</button>
+    <button class="secondary" id="theme" type="button">🌓</button>
+    <button class="secondary" id="adminLink" type="button">Admin</button>
+  </div>
+</header>
+
+<main>
+<div id="inappBanner" class="inapp-banner hidden">
+  ⚠️ <b>Estás viendo esta página dentro de otra app</b> (como WhatsApp o Instagram). Si no te deja elegir fotos, toca el menú <b>⋮</b> o <b>•••</b> y selecciona <b>“Abrir en Chrome”</b> o <b>“Abrir en Safari”</b>.
+</div>
+
+<section id="welcome" class="welcome">
+  <h1>Tu álbum de recuerdos</h1>
+  <p class="sub">Crea una cuenta o inicia sesión solo con tu nombre de usuario y contraseña. No pedimos correo electrónico.</p>
+  <ul>
+    <li><b>Espacio privado real:</b> cada usuario tiene su propia carpeta protegida en la nube que no se mezcla con otras cuentas.</li>
+    <li><b>Recuperación garantizada:</b> vuelve otro día o desde otro navegador con el mismo nombre y contraseña para encontrar tus fotos y videos.</li>
+  </ul>
+
+  <div class="auth-tabs" role="tablist">
+    <button id="tabLogin" class="active" type="button" role="tab" aria-selected="true">Iniciar sesión</button>
+    <button id="tabRegister" type="button" role="tab" aria-selected="false">Crear cuenta</button>
+  </div>
+
+  <form id="loginForm" class="auth-form">
+    <label>Nombre de usuario
+      <input class="field" id="userNameInput" type="text" minlength="2" maxlength="32" autocomplete="username" placeholder="Coloca tu nombre" required>
+    </label>
+    <label>Contraseña (mínimo 8 caracteres)
+      <input class="field" id="userPassInput" type="password" minlength="8" maxlength="72" autocomplete="current-password" placeholder="Escribe tu contraseña" required>
+    </label>
+    <label class="row" style="font-weight:500">
+      <input type="checkbox" id="accept" checked> Acepto términos y condiciones de uso
+    </label>
+    <div class="auth-note" id="authNote">🔐 Escribe el nombre de usuario y la contraseña con los que creaste tu cuenta.</div>
+    <button id="continue" type="submit">Entrar a mi álbum</button>
+  </form>
+</section>
+
+<section id="portal" class="layout hidden">
+  <aside>
+    <nav class="nav" id="albumNav" aria-label="Álbumes"></nav>
+    <label class="drop" for="files">📤<br><b>Arrastra aquí</b><br>o toca para elegir archivos</label>
+    <details>
+      <summary>Datos de tu sesión</summary>
+      <p id="code" class="muted" style="font-size:12px;word-break:break-all"></p>
+      <p class="muted" style="font-size:12px">Tu sesión está protegida por tu cuenta personal.</p>
+      <button class="secondary" id="copyCode" type="button">Copiar identificador</button>
+    </details>
+  </aside>
+
+  <div>
+    <div class="head">
+      <div>
+        <h1 id="albumTitle">Todo</h1>
+        <div class="muted" id="desc"></div>
+        <div class="muted" id="countLabel"></div>
+      </div>
+      <div class="row">
+        <button class="secondary" id="refreshBtn" type="button" title="Recargar fotos">↻</button>
+        <label class="btn-file" id="addBtn" for="files" role="button" tabindex="0">＋ Añadir fotos</label>
+      </div>
+    </div>
+
+    <!-- Barra de accesos rápidos circulares -->
+    <div class="quick-strip" aria-label="Accesos rápidos">
+      <button class="quick-btn" id="qAll" type="button">
+        <span class="quick-ico ico-pink">🖼️</span>
+        <span>Todo</span>
+      </button>
+      <button class="quick-btn" id="qDate" type="button">
+        <span class="quick-ico ico-blue">🗓️</span>
+        <span>Fechas</span>
+      </button>
+      <button class="quick-btn" id="qPlaces" type="button">
+        <span class="quick-ico ico-amber">📍</span>
+        <span>Lugares</span>
+      </button>
+      <button class="quick-btn" id="qVideos" type="button">
+        <span class="quick-ico ico-teal">🎬</span>
+        <span>Videos</span>
+      </button>
+    </div>
+
+    <div class="row tools">
+      <button class="secondary" id="selectAllBtn" type="button">Seleccionar todo</button>
+      <button class="secondary hidden" id="resumeBatchBtn" type="button">📦 Siguientes 100</button>
+    </div>
+
+    <button class="secondary hidden" id="migrate" type="button"></button>
+    <div id="gallery"></div>
+    <div id="empty" class="hidden">
+      <h2>Aún no hay recuerdos aquí</h2>
+      <p class="muted" id="emptyText"></p>
+      <div style="margin-top:14px">
+        <label class="btn-file" for="files" role="button" tabindex="0">＋ Seleccionar fotos o videos</label>
+      </div>
+    </div>
+  </div>
+
+  <div id="bar" class="row hidden">
+    <span id="selectionLabel"></span>
+    <button class="secondary" id="clearSelectionBtn" type="button">Quitar selección</button>
+    <button class="danger" id="deleteBtn" type="button"></button>
+  </div>
+
+  <!-- Navegación inferior fija para celular -->
+  <nav class="mobile-bottom-nav" aria-label="Secciones rápidas">
+    <button id="mNavAll" type="button"><span class="ico">🖼️</span><span>Álbumes</span></button>
+    <button id="mNavPhotos" type="button"><span class="ico">📷</span><span>Fotos</span></button>
+    <button id="mNavVideos" type="button"><span class="ico">🎬</span><span>Videos</span></button>
+  </nav>
+</section>
+
+<section id="admin" class="hidden">
+  <div class="head">
+    <div><h2>Centro de almacenamiento</h2><span class="muted">Archivos de todos los visitantes.</span></div>
+    <button class="secondary" id="exitAdmin" type="button">Volver al álbum</button>
+  </div>
+  <div id="login" class="row tools">
+    <input class="field" id="pass" type="password" inputmode="numeric" autocomplete="off" placeholder="Contraseña" aria-label="Contraseña">
+    <button id="loginBtn" type="button">Entrar</button>
+  </div>
+  <div id="panel" class="hidden">
+    <div class="stats" id="stats"></div>
+    <div class="row">
+      <input class="field" id="search" placeholder="Buscar por nombre o usuario">
+      <select class="field" id="filter">
+        <option value="all">Todos</option>
+        <option value="image">Fotos</option>
+        <option value="video">Videos</option>
+      </select>
+    </div>
+    <div id="adminGallery"></div>
+  </div>
+</section>
+</main>
+
+<footer>Mis recuerdos · Almacenamiento privado</footer>
+
+<dialog id="upload">
+  <h2>Revisa antes de guardar</h2>
+  <div id="batchBox" class="batch-box hidden">
+    <span id="batchInfo"></span>
+    <button class="secondary" id="nextBatchBtn" type="button">📦 Siguientes 100</button>
+  </div>
+  <div id="pending"></div>
+  <progress id="progress" class="hidden"></progress>
+  <p id="uploadStatus" role="status"></p>
+  <div class="row">
+    <button id="saveBtn" type="button"></button>
+    <label class="btn-file secondary" id="moreBtn" for="files" role="button" tabindex="0">Añadir más</label>
+    <button class="secondary" id="cancelBtn" type="button">Cerrar</button>
+  </div>
+</dialog>
+
+<dialog id="confirm">
+  <p id="confirmText"></p>
+  <div class="row">
+    <button class="secondary" id="noBtn" type="button" autofocus>Cancelar</button>
+    <button class="danger" id="yesBtn" type="button">Eliminar</button>
+  </div>
+</dialog>
+
+<dialog id="viewer" aria-label="Visor">
+  <div class="row"><span id="vpos"></span><button id="download" type="button">Descargar</button><button id="vclose" type="button">✕ Cerrar</button></div>
+  <div id="stage"></div>
+  <div class="row"><div id="vname"></div><button id="prev" type="button">‹ Anterior</button><button id="next" type="button">Siguiente ›</button></div>
+</dialog>
+
+<div id="message" class="hidden" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(()=>{
+'use strict';
+/* ===== CONFIGURACIÓN PÚBLICA DE SUPABASE ===== */
+const SUPABASE_URL='https://dhdyhoynwtsjxpyodncy.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_bXuCeBg-B7ZAauYHzgj6KA_D5zkxWH-';
+const BUCKET='mis-recuerdos';
+const MAX_FILE=50*1024*1024;
+const BATCH_SIZE=100;
+const TYPES={
+  jpg:'image/jpeg',
+  jpeg:'image/jpeg',
+  png:'image/png',
+  webp:'image/webp',
+  gif:'image/gif',
+  heic:'image/heic',
+  heif:'image/heif',
+  mp4:'video/mp4',
+  webm:'video/webm',
+  mov:'video/quicktime'
+};
+const allowed=new Set(Object.values(TYPES));
+const STANDARD_WEB_IMAGES=new Set(['image/jpeg','image/png','image/webp','image/gif']);
+const PLACES=/(playa|monte|cerro|ciudad|viaje|parque|campo|rio|río|lago|casa|centro|san |santa )/i;
+const ALBUMS={
+  todo:['Todo','Todos tus recuerdos, guardados en privado.','🖼️'],
+  fecha:['Fechas','Agrupados por el día en que los guardaste.','🗓️'],
+  lugares:['Lugares','Archivos cuyo nombre menciona un lugar.','📍'],
+  videos:['Videos','Tus videos.','🎬']
+};
+
+let db,items=[],active='todo',selected=new Set(),pending=[],toDelete=[],busy=false;
+let masterQueue=[];
+let loaded=false;
+let view=[],pos=0,viewURL='',timer,touch=null;
+let sb,uid='',storageFolder='',currentUserName='',adminToken='',adminItems=[],local=[];
+let authMode='login'; // 'login' | 'register'
+
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
+const show=id=>['welcome','portal','admin'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
+const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(1)+' GB';
+const isVideo=f=>(f.type&&f.type.startsWith('video/'))||/\.(mp4|webm|mov)$/i.test(f.name||'');
+const isHeic=f=>/image\/hei(c|f)/i.test(f.type||'')||/\.hei(c|f)$/i.test(f.name||'');
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+
+const store={
+  get:k=>{try{return localStorage.getItem(k)}catch{return null}},
+  set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},
+  del:k=>{try{localStorage.removeItem(k)}catch{}}
+};
+
+/* Detecta si el usuario abrió el enlace dentro de WhatsApp, Instagram, Facebook, TikTok, etc. */
+function checkInAppBrowser(){
+  const ua=navigator.userAgent||'';
+  const isInApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|TikTok|BytedanceWebview|wv\)/i.test(ua);
+  $('inappBanner').classList.toggle('hidden',!isInApp);
+}
+checkInAppBrowser();
+
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open('mis-recuerdos',2);
+    r.onupgradeneeded=()=>{
+      const d=r.result;
+      if(!d.objectStoreNames.contains('files'))d.createObjectStore('files',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'k'});
+    };
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  });
+}
+
+/* Correo interno determinístico idéntico a la Edge Function register-user */
+async function makeInternalEmail(rawUsername){
+  const usernameKey=String(rawUsername??'').trim().toLowerCase();
+  if(!window.crypto||!crypto.subtle)throw new Error('Abre la página con HTTPS para iniciar sesión.');
+  const data=new TextEncoder().encode(`mis-recuerdos-v6-user:${usernameKey}`);
+  const hashBuffer=await crypto.subtle.digest('SHA-256',data);
+  const hex=Array.from(new Uint8Array(hashBuffer),b=>b.toString(16).padStart(2,'0')).join('');
+  return `${hex}@accounts.mis-recuerdos.invalid`;
+}
+
+const fileSig=f=>`${f.name}|${f.size}|${f.lastModified}`;
+
+function msg(t){$('message').textContent=t;$('message').classList.remove('hidden');clearTimeout(timer);timer=setTimeout(()=>$('message').classList.add('hidden'),6500);}
+const errText=e=>!navigator.onLine||/fetch|network|send a request/i.test(e.message)?'Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.':e.message;
+const ok=r=>{if(r.error)throw r.error;return r.data;};
+const files=()=>sb.storage.from(BUCKET);
+
+function getClient(){
+  if(!window.supabase||SUPABASE_URL.startsWith('PEGA'))throw new Error('Falta configurar Supabase o no se pudo cargar su librería.');
+  sb=sb||window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
+    auth:{persistSession:true,autoRefreshToken:true}
+  });
+  return sb;
+}
+
+/* Consulta el perfil autenticado en mr_profiles para obtener su storage_folder */
+async function loadUserProfile(userId){
+  const client=getClient();
+  const {data,error}=await client
+    .from('mr_profiles')
+    .select('id, username, username_key, storage_folder, created_at')
+    .eq('id',userId)
+    .single();
+  if(error||!data||!data.storage_folder){
+    throw new Error('No se encontró el perfil de esta cuenta.');
+  }
+  return data;
+}
+
+/* Verifica sesión activa y actualiza estado local */
+async function ensureAuthenticatedSession(){
+  const client=getClient();
+  const {data:{session},error}=await client.auth.getSession();
+  if(error)throw error;
+  if(!session||session.user?.is_anonymous){
+    throw new Error('Tu sesión ha expirado. Vuelve a iniciar sesión.');
+  }
+  uid=session.user.id;
+  if(!storageFolder||!currentUserName){
+    const profile=await loadUserProfile(uid);
+    currentUserName=profile.username;
+    storageFolder=profile.storage_folder;
+  }
+  $('code').textContent=`Usuario: ${currentUserName} · Carpeta: ${storageFolder}`;
+}
+
+/* Ruta: storageFolder/hash.fecha.nombreBase64.ext */
+const b64=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
+function parse(o,owner){
+  const p=o.name.split('.');let name=o.name,created=Date.parse(o.created_at)||Date.now();
+  if(p.length===4)try{name=unb64(p[2]);created=parseInt(p[1],36)||created;}catch{}
+  const ext=p[p.length-1]?.toLowerCase()||'';
+  const guessedMime=o.metadata?.mimetype||TYPES[ext]||'';
+  return {
+    id:owner+'/'+o.name,
+    path:owner+'/'+o.name,
+    owner,
+    hash:p[0],
+    name,
+    created,
+    uploaded:o.created_at||new Date().toISOString(),
+    type:guessedMime,
+    size:o.metadata?.size||0
+  };
+}
+async function upload(blob,name,created,hex){
+  if(!storageFolder)throw new Error('No hay carpeta personal activa.');
+  const rawExt=(name.split('.').pop()||'').toLowerCase();
+  const ext=TYPES[rawExt]?rawExt:(Object.keys(TYPES).find(k=>TYPES[k]===blob.type)||'jpg');
+  const contentType=blob.type||TYPES[ext]||'application/octet-stream';
+  const path=storageFolder+'/'+hex.slice(0,32)+'.'+created.toString(36)+'.'+b64(name.slice(0,100))+'.'+ext;
+  ok(await files().upload(path,blob,{contentType,upsert:false}));
+}
+const sent=new Set();
+const has=hex=>sent.has(hex.slice(0,32))||items.some(f=>f.hash===hex.slice(0,32));
+
+function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction('files',mode),r=fn(t.objectStore('files'));t.oncomplete=()=>res(r&&r.result);t.onabort=()=>rej(t.error||new Error('Operación cancelada'));});}
+
+async function listFolder(prefix){
+  const out=[];
+  for(let offset=0;;offset+=100){
+    const d=ok(await files().list(prefix,{limit:100,offset,sortBy:{column:'created_at',order:'desc'}}));
+    if(!d||!d.length)break;
+    out.push(...d.filter(o=>o.id!==null&&o.name!=='.emptyFolderPlaceholder'));
+    if(d.length<100)break;
+  }
+  return out;
+}
+
+/* Carga exclusivamente la carpeta personal del usuario autenticado */
+async function load(){
+  if(!storageFolder)return;
+  const folder=storageFolder;
+  try{
+    await ensureAuthenticatedSession();
+    const next=(await listFolder(folder)).map(o=>parse(o,folder));
+    next.sort((a,b)=>b.created-a.created);
+    for(let i=0;i<next.length;i+=100){
+      const chunk=next.slice(i,i+100);
+      const signed=ok(await files().createSignedUrls(chunk.map(f=>f.path),3600));
+      chunk.forEach((f,n)=>{f.url=signed[n]?.signedUrl||'';});
+    }
+    if(folder!==storageFolder)return;
+    items=next;loaded=true;
+    sent.clear();
+  }catch(e){
+    msg('No se pudieron cargar tus recuerdos. '+errText(e));
+  }
+
+  try{db=db||await openDB();local=await tx('readonly',s=>s.getAll());}catch{local=[];}
+  const ids=new Set(items.map(f=>f.id));
+  selected.forEach(id=>{if(!ids.has(id))selected.delete(id);});
+  render();
+}
+
+/* Migración manual de copias locales si existen */
+const pendingLocal=()=>local.filter(f=>!/^[0-9a-f]{64}$/.test(f.id)||!has(f.id));
+async function migrate(){
+  if(busy||!storageFolder)return;busy=true;$('migrate').disabled=true;let n=0,bad=0;
+  for(const f of pendingLocal()){
+    try{const hex=await hash(f.blob);if(!has(hex)){$('migrate').textContent='Subiendo '+f.name+'…';await upload(f.blob,f.name,f.created,hex);sent.add(hex.slice(0,32));n++;}f.id=hex;}
+    catch(e){bad++;}
+  }
+  busy=false;$('migrate').disabled=false;await load();
+  msg(plural(n,'archivo')+' copiado(s) a la nube'+(bad?'; '+bad+' con error.':'.')+' La copia local se conserva.');
+}
+
+/* Galería */
+const inAlbum=(f,a)=>a==='videos'?isVideo(f):a==='lugares'?PLACES.test(f.name):true;
+const filtered=()=>items.filter(f=>inAlbum(f,active));
+const thumbURL=f=>f.url;
+function makePreviewNode(f,src,opts={}){
+  if(isVideo(f)){
+    return el('video',{src:src+(opts.thumb?'#t=0.1':''),muted:true,playsInline:true,preload:'metadata'});
+  }
+  const img=el('img',{src,alt:f.name,loading:opts.lazy?'lazy':'eager'});
+  img.onerror=()=>{
+    if(isHeic(f)){
+      img.replaceWith(el('div',{className:'heic-placeholder'},el('span',{textContent:'📸 HEIC'}),el('span',{textContent:'Foto de iPhone'})));
+    }
+  };
+  return img;
+}
+function card(f,list){
+  const media=makePreviewNode(f,thumbURL(f),{thumb:true,lazy:true});
+  const open=el('button',{className:'open',onclick:()=>openViewer(list,list.indexOf(f))},media);
+  open.setAttribute('aria-label','Ver '+f.name);
+  const pick=el('button',{className:'pick',onclick:()=>{selected.has(f.id)?selected.delete(f.id):selected.add(f.id);syncSelection();}});
+  pick.setAttribute('aria-label','Seleccionar '+f.name);
+  const c=el('article',{className:'item'},open,pick);c.dataset.id=f.id;
+  if(isVideo(f))c.append(el('span',{className:'play',textContent:'▶ Video'}));
+  return c;
+}
+function render(){
+  $('albumNav').replaceChildren(...Object.entries(ALBUMS).map(([k,[label,,ico]])=>{
+    const b=el('button',{className:k===active?'active':''},
+      el('span',{textContent:ico+' '+label}),
+      el('span',{className:'pill',textContent:items.filter(f=>inAlbum(f,k)).length})
+    );
+    b.onclick=()=>{active=k;selected.clear();render();};
+    return b;
+  }));
+  $('albumTitle').textContent=ALBUMS[active][0];
+  $('mNavAll').classList.toggle('active',active==='fecha'||active==='lugares');
+  for(const [id,k] of [['qAll','todo'],['qDate','fecha'],['qPlaces','lugares'],['qVideos','videos']])$(id).classList.toggle('active',active===k);
+  $('mNavPhotos').classList.toggle('active',active==='todo');
+  $('mNavVideos').classList.toggle('active',active==='videos');
+
+  const list=filtered(),videos=items.filter(isVideo).length;
+  $('desc').textContent=ALBUMS[active][1];
+  $('countLabel').textContent=plural(items.length,'archivo')+': '+plural(items.length-videos,'foto')+' y '+plural(videos,'video');
+  const groups=new Map();
+  for(const f of list){const k=active==='fecha'?new Date(f.created).toLocaleDateString('es',{dateStyle:'long'}):'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(f);}
+  $('gallery').replaceChildren(...[...groups].flatMap(([k,g])=>[...(k?[el('h3',{textContent:k})]:[]),el('div',{className:'masonry'},...g.map(f=>card(f,list)))]));
+  $('empty').classList.toggle('hidden',list.length>0);
+  $('emptyText').textContent=active==='lugares'?'Aparecen los archivos con nombres como “playa” o “lago”.':'Usa “Añadir fotos” para empezar a guardar tus recuerdos en tu carpeta privada.';
+  $('selectAllBtn').disabled=!list.length;
+  const m=pendingLocal().length;$('migrate').classList.toggle('hidden',!m);$('migrate').textContent='Subir a mi cuenta '+plural(m,'recuerdo')+' guardado(s) en este navegador';
+  updateBatchUI();
+  syncSelection();
+}
+function syncSelection(){
+  document.querySelectorAll('.item').forEach(c=>{const on=selected.has(c.dataset.id);c.classList.toggle('selected',on);c.querySelector('.pick').setAttribute('aria-pressed',on);});
+  const list=filtered(),n=selected.size;
+  $('selectAllBtn').textContent=list.length&&list.every(f=>selected.has(f.id))?'Deseleccionar todo':'Seleccionar todo';
+  $('bar').classList.toggle('hidden',!n);
+  $('selectionLabel').textContent=plural(n,'seleccionado');
+  $('deleteBtn').textContent='🗑️ Eliminar ('+n+')';
+}
+
+/* Eliminación */
+function askDelete(ids){toDelete=[...ids];if(!toDelete.length)return;$('confirmText').textContent='¿Estás seguro de que deseas eliminar '+plural(toDelete.length,'archivo')+'? Esta acción no se puede deshacer.';$('confirm').showModal();}
+async function doDelete(){
+  $('confirm').close();
+  try{
+    let n=0;
+    if(adminToken&&!$('admin').classList.contains('hidden')){for(const path of toDelete){await api({action:'remove',path});n++;}await loadAdmin();}
+    else{
+      await ensureAuthenticatedSession();
+      n=ok(await files().remove(toDelete)).length;
+      await load();
+    }
+    msg(n===toDelete.length?plural(n,'archivo')+(n===1?' eliminado.':' eliminados.'):'Algunos archivos no se pudieron eliminar.');
+  }catch(e){msg('No se pudo eliminar. '+errText(e));}
+}
+
+/* ===== LOTES DE 100 + VISUALIZACIÓN TACHADA Y BLOQUEADA DE LOS YA SUBIDOS ===== */
+const mimeFor=f=>{
+  const raw=(f.type||'').toLowerCase().split(';')[0].trim();
+  if(raw&&allowed.has(raw))return raw;
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  return TYPES[ext]||'';
+};
+
+function updateBatchUI(){
+  const totalRestante=masterQueue.length;
+  const subibles=pending.filter(p=>!p.alreadyUploaded);
+  $('resumeBatchBtn').classList.toggle('hidden',totalRestante===0);
+  if(totalRestante>0)$('resumeBatchBtn').textContent=`📦 Siguientes 100 (${totalRestante} en cola)`;
+  $('batchBox').classList.toggle('hidden',totalRestante===0&&pending.length===0);
+  if(totalRestante>0){
+    const sigLote=Math.min(BATCH_SIZE,totalRestante);
+    $('batchInfo').textContent=`Quedan ${totalRestante} archivo(s) pendientes en cola.`;
+    $('nextBatchBtn').textContent=`📦 Siguientes ${sigLote}`;
+    $('nextBatchBtn').classList.remove('hidden');
+    $('nextBatchBtn').disabled=busy;
+  }else{
+    $('batchInfo').textContent='Lote actual listo para revisar.';
+    $('nextBatchBtn').classList.add('hidden');
+  }
+  $('saveBtn').textContent=subibles.length?'Guardar '+plural(subibles.length,'archivo'):'Nada nuevo para guardar';
+  $('saveBtn').disabled=busy||!subibles.length;
+}
+
+function enqueueFiles(fileList){
+  if(busy)return msg('Espera a que termine la carga actual.');
+  const inQueueSigs=new Set([...masterQueue.map(x=>x.sig),...pending.map(p=>p.sig)]);
+  let addedNew=0,skippedInvalid=0;
+
+  for(const file of fileList){
+    const mime=mimeFor(file);
+    if(!allowed.has(mime)||!file.size||file.size>MAX_FILE){
+      skippedInvalid++;
+      continue;
+    }
+    const sig=fileSig(file);
+    if(inQueueSigs.has(sig))continue;
+    inQueueSigs.add(sig);
+
+    masterQueue.push({file,sig});
+    addedNew++;
+  }
+
+  $('files').value='';
+
+  if(!addedNew&&!pending.length){
+    return msg('No se agregaron archivos válidos (máx. 50 MB).');
+  }
+
+  const notes=[];
+  if(skippedInvalid)notes.push(`${skippedInvalid} omitidos por formato/tamaño`);
+
+  loadNextBatch(notes.join(' · '));
+}
+
+async function loadNextBatch(note=''){
+  if(busy)return;
+  busy=true;
+  if(!$('upload').open)$('upload').showModal();
+  $('uploadStatus').textContent='⏳ Comprobando repetidos…';
+  renderPending();
+  if(!loaded)await load();
+  const problems=note?[note]:[];
+  let fresh=pending.filter(p=>!p.alreadyUploaded).length,done=0;
+  const seen=new Set(pending.map(p=>p.hex));
+  while(loaded&&masterQueue.length&&fresh<BATCH_SIZE){
+    const {file,sig}=masterQueue.shift();
+    try{
+      const type=mimeFor(file);
+      const blob=new Blob([await file.arrayBuffer()],{type});
+      const hex=(await hash(blob)).slice(0,32);
+      const repeated=seen.has(hex),dupe=repeated||has(hex);
+      seen.add(hex);
+      pending.push({name:file.name,size:file.size,sig,hex,type,blob,repeated,alreadyUploaded:dupe,url:URL.createObjectURL(blob)});
+      dupe?done++:fresh++;
+    }catch(e){problems.push(file.name+': no se pudo leer ('+errText(e)+')');}
+  }
+  if(done)problems.push(done+' repetidos aparecen tachados y bloqueados');
+  if(!loaded)problems.push('No se pudo consultar tu galería; pulsa Cerrar y luego ↻.');
+  busy=false;
+  renderPending();
+  $('uploadStatus').textContent=problems.join(' | ');
+}
+
+function renderPending(){
+  $('pending').replaceChildren(...pending.map((p,i)=>{
+    const media=makePreviewNode(p,p.url,{thumb:true,lazy:true});
+    const thumb=el('button',{
+      className:'thumb',
+      disabled:busy||p.alreadyUploaded,
+      onclick:()=>{if(!p.alreadyUploaded)openViewer(pending.filter(x=>!x.alreadyUploaded).map(x=>({name:x.name,type:x.type,blob:x.blob})),pending.filter(x=>!x.alreadyUploaded).findIndex(x=>x.sig===p.sig));}
+    },media);
+
+    const del=el('button',{
+      className:'secondary',
+      textContent:p.alreadyUploaded?'Ocultar':'Quitar',
+      disabled:busy,
+      onclick:()=>{
+        URL.revokeObjectURL(p.url);
+        pending.splice(i,1);
+        renderPending();
+        updateBatchUI();
+      }
+    });
+
+    return el('div',{className:'pend'+(p.alreadyUploaded?' already-done':'')},
+      thumb,
+      ...(p.alreadyUploaded?[el('span',{className:'done-badge',textContent:p.repeated?'🚫 Repetido':'🚫 Ya guardado'})]:[]),
+      el('div',{className:'pend-title',textContent:p.name}),
+      el('div',{className:'muted',textContent:fmt(p.size)}),
+      del
+    );
+  }));
+
+  updateBatchUI();
+  ['cancelBtn','nextBatchBtn'].forEach(id=>{if($(id))$(id).disabled=busy;});
+}
+
+function closeUpload(){
+  if(busy)return;
+  pending.forEach(p=>URL.revokeObjectURL(p.url));
+  pending=[];
+  $('pending').replaceChildren();
+  $('upload').close();
+  updateBatchUI();
+}
+
+async function hash(blob){
+  if(!crypto.subtle)throw new Error('abre la página con HTTPS');
+  const h=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+  return Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function checkImage(blob){(await createImageBitmap(blob).catch(()=>{throw new Error('la imagen está dañada o no se puede leer')})).close();}
+
+async function save(){
+  const toSave=pending.filter(p=>!p.alreadyUploaded);
+  if(busy||!toSave.length)return;
+  busy=true;renderPending();
+  const bar=$('progress'),total=toSave.length,failed=[],problems=[];
+  let saved=0,dup=0;
+  bar.classList.remove('hidden');bar.max=total;bar.value=0;
+
+  try{await ensureAuthenticatedSession();}catch(e){busy=false;bar.classList.add('hidden');renderPending();$('uploadStatus').textContent=errText(e);return;}
+
+  for(const p of pending){
+    if(p.alreadyUploaded){
+      URL.revokeObjectURL(p.url);
+      continue;
+    }
+    $('uploadStatus').textContent='⏳ Subiendo '+(bar.value+1)+' de '+total+'…';
+    try{
+      const hex=await hash(p.blob);
+      if(has(hex)){
+        dup++;
+        URL.revokeObjectURL(p.url);
+      }else{
+        if(!isVideo(p)&&STANDARD_WEB_IMAGES.has(p.type))await checkImage(p.blob);
+        await upload(p.blob,p.name,Date.now(),hex);
+        sent.add(hex.slice(0,32));
+        saved++;
+        URL.revokeObjectURL(p.url);
+      }
+    }catch(e){
+      if(/exists|duplicate/i.test(e.message)){
+        dup++;
+        URL.revokeObjectURL(p.url);
+      }else{
+        failed.push(p);
+        problems.push(p.name+': '+errText(e));
+      }
+    }
+    bar.value++;
+  }
+
+  busy=false;
+  pending=failed;
+  bar.classList.add('hidden');
+  await load();
+
+  const summary=plural(saved,'archivo')+(saved===1?' guardado':' guardados')+(dup?`; ${dup} duplicado(s) omitido(s)`:'')+'.';
+  const remainingNew=masterQueue.length>0;
+
+  if(failed.length){
+    renderPending();
+    updateBatchUI();
+    $('uploadStatus').textContent=summary+' Error en: '+problems.join(' | ');
+  }else if(remainingNew){
+    msg(summary+' Preparando siguientes 100…');
+    pending=[];
+    await loadNextBatch(summary+' Siguientes 100 listos:');
+  }else{
+    closeUpload();
+    msg(summary+' ¡Lote completado!');
+  }
+}
+
+/* Visor */
+function openViewer(list,i){if(!list.length||i<0)return;view=list;pos=i;$('viewer').showModal();showMedia();}
+function freeMedia(){$('stage').replaceChildren();if(viewURL.startsWith('blob:'))URL.revokeObjectURL(viewURL);viewURL='';}
+async function signed(f,download){
+  if(f.admin)return (await api({action:'url',path:f.path,download:download?f.name:null})).url;
+  return ok(await files().createSignedUrl(f.path,download?60:3600,download?{download:f.name}:undefined)).signedUrl;
+}
+async function showMedia(){
+  freeMedia();const f=view[pos];
+  $('vname').textContent=f.name+' · '+fmt(f.blob?f.blob.size:f.size)+(f.admin?' · Propietario: '+f.owner:'');$('vpos').textContent=(pos+1)+' / '+view.length;
+  $('download').classList.toggle('hidden',!f.path);
+  $('prev').disabled=$('next').disabled=view.length<2;
+  try{
+    const src=f.blob?URL.createObjectURL(f.blob):await signed(f);
+    if(view[pos]!==f||!$('viewer').open)return;
+    freeMedia();viewURL=src;
+    const m=isVideo(f)?el('video',{controls:true,autoplay:true,playsInline:true}):el('img',{alt:f.name});
+    m.onerror=()=>{
+      if(isHeic(f)){
+        m.replaceWith(el('div',{style:'text-align:center;padding:24px'},el('p',{textContent:'Este archivo está en formato HEIC de iPhone.'}),el('p',{className:'muted',textContent:'Si tu navegador no lo previsualiza, usa el botón "Descargar" de arriba para abrirlo.'})));
+      }else{
+        msg('No se puede mostrar este archivo.');
+      }
+    };
+    m.src=src;$('stage').append(m);
+  }catch(e){msg('No se pudo abrir. '+errText(e));}
+}
+const step=d=>{if(view.length>1){pos=(pos+d+view.length)%view.length;showMedia();}};
+
+/* Administración */
+async function api(body){
+  getClient();
+  const {data,error}=await sb.functions.invoke('admin',{body:{...body,token:adminToken}});
+  if(!error)return data;
+  const status=error.context?.status;
+  if(status===401&&body.action!=='login'){lock();throw new Error('La sesión de administrador caducó.');}
+  throw new Error(status===429?'Demasiados intentos. Espera antes de volver a probar.':status?'No autorizado.':error.message);
+}
+function lock(){adminToken='';adminItems=[];$('adminGallery').replaceChildren();$('stats').replaceChildren();$('panel').classList.add('hidden');$('login').classList.remove('hidden');}
+async function login(){
+  const password=$('pass').value;if(!password)return;
+  $('loginBtn').disabled=true;
+  try{adminToken=(await api({action:'login',password})).token;$('login').classList.add('hidden');$('panel').classList.remove('hidden');await loadAdmin();}
+  catch(e){msg(errText(e));}
+  $('pass').value='';$('loginBtn').disabled=false;
+}
+async function loadAdmin(){
+  $('adminGallery').textContent='⏳ Cargando…';
+  try{adminItems=(await api({action:'list'})).files.map(o=>({...parse(o,o.owner),url:o.url,admin:true})).sort((a,b)=>b.uploaded.localeCompare(a.uploaded));renderAdmin();}
+  catch(e){$('adminGallery').textContent=errText(e);}
+}
+function renderAdmin(){
+  const videos=adminItems.filter(isVideo).length;
+  const stats=[['Archivos',adminItems.length],['Fotos',adminItems.length-videos],['Videos',videos],['Visitantes',new Set(adminItems.map(f=>f.owner)).size],['Espacio usado',fmt(adminItems.reduce((n,f)=>n+f.size,0))]];
+  $('stats').replaceChildren(...stats.map(([t,v])=>el('div',{},t,el('b',{textContent:v}))));
+  const q=$('search').value.toLowerCase(),t=$('filter').value;
+  const list=adminItems.filter(f=>(f.name+' '+f.owner).toLowerCase().includes(q)&&(t==='all'||f.type.startsWith(t)));
+  $('adminGallery').replaceChildren(...list.map((f,i)=>{
+    const media=isVideo(f)?el('video',{src:f.url+'#t=0.1',muted:true,preload:'metadata',width:72}):el('img',{src:f.url,alt:'',loading:'lazy',width:72});
+    return el('div',{className:'line'},media,el('span',{textContent:f.name+' · '+fmt(f.size)+' · '+new Date(f.uploaded).toLocaleString('es')+' · Usuario '+f.owner}),el('button',{className:'secondary',textContent:'Ver',onclick:()=>openViewer(list,i)}),el('button',{className:'danger',textContent:'Eliminar',onclick:()=>askDelete([f.path])}));
+  }));
+  if(!list.length)$('adminGallery').textContent='No hay archivos que mostrar.';
+}
+
+/* Alternar entre Iniciar sesión y Crear cuenta */
+function setAuthMode(mode){
+  authMode=mode;
+  const isReg=mode==='register';
+  $('tabLogin').classList.toggle('active',!isReg);
+  $('tabLogin').setAttribute('aria-selected',String(!isReg));
+  $('tabRegister').classList.toggle('active',isReg);
+  $('tabRegister').setAttribute('aria-selected',String(isReg));
+  $('userPassInput').setAttribute('autocomplete',isReg?'new-password':'current-password');
+  $('continue').textContent=isReg?'Crear cuenta y entrar':'Entrar a mi álbum';
+  $('authNote').textContent=isReg
+    ?'✨ Elige un nombre de usuario (2 a 32 caracteres) y una contraseña (mínimo 8 caracteres). Se creará tu carpeta personal privada.'
+    :'🔐 Escribe el nombre de usuario y la contraseña con los que creaste tu cuenta.';
+}
+$('tabLogin').onclick=()=>setAuthMode('login');
+$('tabRegister').onclick=()=>setAuthMode('register');
+
+/* Abre el portal una vez autenticado */
+async function openAuthenticatedPortal(userId){
+  const profile=await loadUserProfile(userId);
+  uid=profile.id;
+  currentUserName=profile.username;
+  storageFolder=profile.storage_folder;
+  loaded=false;
+  $('code').textContent=`Usuario: ${currentUserName} · Carpeta: ${storageFolder}`;
+  $('headerUserBadge').textContent='👤 '+currentUserName;
+  $('headerUserBadge').classList.remove('hidden');
+  $('logoutUserBtn').classList.remove('hidden');
+  show('portal');
+  $('countLabel').textContent='⏳ Cargando tus recuerdos…';
+  await load();
+}
+
+/* Registro vía Edge Function register-user + Inicio de sesión real */
+async function registerAndLogin(rawName,rawPass){
+  const cleanName=rawName.trim();
+  const pass=String(rawPass??'');
+  if(cleanName.length<2||cleanName.length>32)throw new Error('El nombre debe tener entre 2 y 32 caracteres.');
+  if(!/^[\p{L}\p{N} ._-]+$/u.test(cleanName))throw new Error('El nombre contiene caracteres no permitidos.');
+  if(pass.length<8||pass.length>72)throw new Error('La contraseña debe tener entre 8 y 72 caracteres.');
+
+  const res=await fetch(`${SUPABASE_URL}/functions/v1/register-user`,{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      apikey:SUPABASE_ANON_KEY
+    },
+    body:JSON.stringify({username:cleanName,password:pass})
+  });
+  const payload=await res.json().catch(()=>({}));
+  if(!res.ok||!payload.ok){
+    throw new Error(payload.error||'No se pudo crear la cuenta.');
+  }
+  await loginOnly(cleanName,pass);
+}
+
+/* Inicio de sesión solo con Nombre de usuario + Contraseña */
+async function loginOnly(rawName,rawPass){
+  const cleanName=rawName.trim();
+  const pass=String(rawPass??'');
+  if(!cleanName||!pass)throw new Error('Escribe tu nombre de usuario y contraseña.');
+
+  const client=getClient();
+  const email=await makeInternalEmail(cleanName);
+  const {data,error}=await client.auth.signInWithPassword({email,password:pass});
+  if(error||!data.session||!data.user){
+    throw new Error('Nombre de usuario o contraseña incorrectos.');
+  }
+  await openAuthenticatedPortal(data.user.id);
+}
+
+$('loginForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(!$('accept').checked)return msg('Acepta los términos y condiciones.');
+  const name=$('userNameInput').value;
+  const pass=$('userPassInput').value;
+
+  $('continue').disabled=true;
+  $('continue').textContent=authMode==='register'?'Creando cuenta…':'Entrando…';
+  try{
+    if(authMode==='register'){
+      await registerAndLogin(name,pass);
+      msg('¡Cuenta creada! Bienvenido, '+currentUserName+'.');
+    }else{
+      await loginOnly(name,pass);
+    }
+    $('userPassInput').value='';
+  }catch(err){
+    msg(errText(err));
+  }finally{
+    $('continue').disabled=false;
+    $('continue').textContent=authMode==='register'?'Crear cuenta y entrar':'Entrar a mi álbum';
+  }
+};
+
+$('logoutUserBtn').onclick=async()=>{
+  if(busy)return msg('Espera a que termine la carga.');
+  try{
+    const client=getClient();
+    await client.auth.signOut({scope:'local'});
+  }catch{}
+  loaded=false;
+  $('gallery').replaceChildren();
+  uid='';
+  storageFolder='';
+  currentUserName='';
+  items=[];
+  selected.clear();
+  masterQueue=[];
+  pending=[];
+  $('headerUserBadge').classList.add('hidden');
+  $('logoutUserBtn').classList.add('hidden');
+  $('userPassInput').value='';
+  setAuthMode('login');
+  show('welcome');
+  msg('Sesión cerrada. Vuelve a entrar con tu nombre y contraseña.');
+};
+
+/* Recuperación automática de sesión real al volver o recargar la página */
+(async()=>{
+  try{
+    const client=getClient();
+    const {data:{session}}=await client.auth.getSession();
+    if(session&&session.user&&!session.user.is_anonymous){
+      await openAuthenticatedPortal(session.user.id);
+    }else if(session?.user?.is_anonymous){
+      await client.auth.signOut({scope:'local'}).catch(()=>{});
+    }
+  }catch{}
+})();
+
+/* Eventos generales */
+$('refreshBtn').onclick=async()=>{msg('Actualizando galería…');await load();};
+$('migrate').onclick=migrate;
+
+/* Soporte de teclado en etiquetas de subida (Enter / Espacio) */
+document.querySelectorAll('label[for="files"]').forEach(lbl=>{
+  lbl.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){
+      e.preventDefault();
+      if(!busy)$('files').click();
+    }
+  });
+  lbl.addEventListener('click',e=>{
+    if(busy)e.preventDefault();
+  });
+});
+
+$('files').onchange=e=>enqueueFiles([...e.target.files]);
+$('nextBatchBtn').onclick=()=>loadNextBatch();
+$('resumeBatchBtn').onclick=()=>{if(pending.length)$('upload').showModal();else loadNextBatch();};
+$('saveBtn').onclick=save;$('cancelBtn').onclick=closeUpload;
+$('upload').oncancel=e=>{e.preventDefault();closeUpload();};
+$('selectAllBtn').onclick=()=>{const list=filtered(),all=list.every(f=>selected.has(f.id));list.forEach(f=>all?selected.delete(f.id):selected.add(f.id));syncSelection();};
+$('clearSelectionBtn').onclick=()=>{selected.clear();syncSelection();};
+$('deleteBtn').onclick=()=>askDelete(selected);
+$('yesBtn').onclick=doDelete;$('noBtn').onclick=()=>$('confirm').close();
+$('vclose').onclick=()=>$('viewer').close();$('viewer').onclose=freeMedia;
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('viewer').onkeydown=e=>{if(e.target.tagName!=='VIDEO'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}};
+$('stage').ontouchstart=e=>{touch=e.touches.length===1&&e.target.tagName!=='VIDEO'?e.touches[0]:null;};
+$('stage').ontouchend=e=>{if(!touch||(window.visualViewport?.scale||1)>1.05)return;const x=e.changedTouches[0].clientX-touch.clientX,y=e.changedTouches[0].clientY-touch.clientY;if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y))step(x<0?1:-1);touch=null;};
+$('download').onclick=async()=>{try{el('a',{href:await signed(view[pos],true),download:view[pos].name}).click();}catch(e){msg('No se pudo descargar. '+errText(e));}};
+for(const ev of ['dragover','dragleave','drop'])window.addEventListener(ev,e=>{
+  e.preventDefault();
+  const ok=!$('portal').classList.contains('hidden')&&!$('viewer').open&&!$('confirm').open;
+  document.body.classList.toggle('drag',ev==='dragover'&&ok);
+  if(ev==='drop'&&ok&&e.dataTransfer.files.length)enqueueFiles([...e.dataTransfer.files]);
+});
+$('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);msg('Identificador copiado.');}catch{msg('No se pudo copiar automáticamente.');}};
+$('adminLink').onclick=()=>show('admin');
+$('loginBtn').onclick=login;$('pass').onkeydown=e=>{if(e.key==='Enter')login();};
+$('exitAdmin').onclick=()=>{if(adminToken)api({action:'logout'}).catch(()=>{});lock();if(storageFolder){show('portal');load();}else show('welcome');};
+$('search').oninput=$('filter').onchange=renderAdmin;
+
+/* Accesos rápidos y barra inferior */
+$('headerUserBadge').onclick=()=>$('copyCode').click();
+$('mNavAll').onclick=()=>{active='fecha';selected.clear();render();};
+$('qAll').onclick=()=>{active='todo';selected.clear();render();};
+$('qDate').onclick=()=>{active='fecha';selected.clear();render();};
+$('qPlaces').onclick=()=>{active='lugares';selected.clear();render();};
+$('qVideos').onclick=$('mNavVideos').onclick=()=>{active='videos';selected.clear();render();};
+$('mNavPhotos').onclick=()=>{active='todo';selected.clear();render();};
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&storageFolder&&!busy)load();});
+setInterval(()=>{if(storageFolder&&!busy&&!document.hidden&&!document.querySelector('dialog[open]')&&!$('portal').classList.contains('hidden'))load();},480000);
+window.addEventListener('offline',()=>msg('Se perdió la conexión.'));
+$('theme').onclick=()=>{const d=document.documentElement.dataset;d.look=d.look==='dark'?'light':'dark';store.set('mr-theme',d.look);};
+if(store.get('mr-theme'))document.documentElement.dataset.look=store.get('mr-theme');
+})();
+</script>
+</body>
+</html>
